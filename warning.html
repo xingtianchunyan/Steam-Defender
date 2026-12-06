@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Steam Defender · 已拦截</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="warning-page">
+  <div class="grid-noise" aria-hidden="true"></div>
+  <main class="warning-shell">
+    <div class="warning-beacon" aria-hidden="true"><i></i><span>×</span></div>
+    <p class="section-code">STEAM DEFENDER / NAVIGATION INTERCEPT</p>
+    <h1>已阻止一个<br><em>高风险网址。</em></h1>
+    <p class="warning-lede">该网址具有 Steam 仿冒特征。不要输入密码、手机令牌、恢复码，也不要扫描页面提供的登录二维码。</p>
+
+    <section class="warning-evidence">
+      <div><span>目标主机</span><code id="blockedHost">正在读取…</code></div>
+      <div><span>净化网址</span><code id="blockedUrl">—</code></div>
+      <div><span>拦截依据</span><ul id="blockedReasons"></ul></div>
+    </section>
+
+    <div class="warning-actions">
+      <button id="leaveButton" class="leave-button" type="button">返回安全页面</button>
+      <button id="continueButton" class="continue-button" type="button">我了解风险，仍要继续</button>
+    </div>
+    <p class="disclaimer">继续访问只对本次导航有效。Steam Defender 不会记录该网址。</p>
+  </main>
+  <script src="warning.js"></script>
+</body>
+</html>

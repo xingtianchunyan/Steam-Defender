@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Steam Defender · 链接预检</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="grid-noise" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Steam Defender 首页">
+      <span class="brand-mark"><i></i></span>
+      <span><small>LOCAL SECURITY UTILITY</small><b>STEAM DEFENDER</b></span>
+    </a>
+    <div class="local-state"><i></i><span>LOCAL ENGINE</span><b>ACTIVE</b></div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="section-code">SD / URL INSPECTOR / 01</p>
+        <h1>在点击之前，<br><em>看清真正的域名。</em></h1>
+        <p class="lede">检查 Steam 仿冒域名、Unicode 同形字与误导性网址结构。网址只在本机处理，不发送浏览记录。</p>
+      </div>
+      <div class="scope">
+        <span>检测范围</span>
+        <ul><li>已复核恶意域名</li><li>Steam 拼写仿冒</li><li>Punycode / 同形字</li><li>子域名与用户信息伪装</li></ul>
+      </div>
+    </section>
+
+    <section class="scanner" aria-labelledby="scanner-title">
+      <div class="scanner-head">
+        <div><span class="index">01</span><h2 id="scanner-title">链接预检</h2></div>
+        <span id="engineStatus" class="engine-status">规则 v1 · 就绪</span>
+      </div>
+      <form id="checkForm" novalidate>
+        <label for="urlInput">粘贴完整网址</label>
+        <div class="input-row">
+          <span class="prompt">›</span>
+          <input id="urlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/steam-login" autofocus>
+          <button type="submit"><span>开始检查</span><kbd>ENTER</kbd></button>
+        </div>
+        <p class="input-hint">只接受 HTTP / HTTPS。为保护隐私，显示和上报时会移除查询参数、片段及用户信息。</p>
+      </form>
+
+      <article id="result" class="result neutral" hidden aria-live="polite">
+        <div class="signal">
+          <div class="signal-ring"><span id="resultGlyph">·</span></div>
+          <small id="resultCode">NO SIGNAL</small>
+        </div>
+        <div class="result-main">
+          <p id="resultKicker">检查结果</p>
+          <h3 id="resultTitle">尚未检查</h3>
+          <code id="resultUrl">—</code>
+          <ul id="reasonList"></ul>
+        </div>
+        <div class="result-actions">
+          <button id="visitButton" class="danger-action" type="button" hidden>仍要访问</button>
+          <button id="copyButton" type="button">复制净化网址</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="two-col">
+      <article class="protocol-card">
+        <span class="index">02</span>
+        <h2>正确的登录规则</h2>
+        <p>第三方交易平台不应直接索取你的 Steam 密码、手机令牌或恢复码。</p>
+        <div class="host-list">
+          <span>已核验登录主机</span>
+          <code>store.steampowered.com</code>
+          <code>steamcommunity.com</code>
+          <code>help.steampowered.com</code>
+          <code>www.steampowered.com</code>
+        </div>
+      </article>
+      <article class="recovery-card">
+        <span class="index">03</span>
+        <h2>已经输入了密码？</h2>
+        <ol>
+          <li><b>停止操作</b><span>不要确认新的交易或市场上架。</span></li>
+          <li><b>从官方支持页恢复账号</b><span>修改 Steam 与邮箱密码。</span></li>
+          <li><b>检查交易保护</b><span>受保护物品可能在 7 天内撤销。</span></li>
+        </ol>
+        <div class="official-links">
+          <a href="https://help.steampowered.com/wizard/HelpWithAccountStolen" target="_blank" rel="noopener">打开 Steam 账号恢复 <span>↗</span></a>
+          <a href="https://help.steampowered.com/en/faqs/view/365F-4BEE-2AE2-7BDD" target="_blank" rel="noopener">查看官方交易保护说明 <span>↗</span></a>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <span>STEAM DEFENDER · MVP 0.1.0</span>
+    <span>本项目与 Valve Corporation 无关联</span>
+  </footer>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="shared/rules.js"></script>
+  <script src="shared/detector.js"></script>
+  <script src="precheck.js"></script>
+</body>
+</html>
