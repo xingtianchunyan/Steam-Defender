@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Defender - 风险拦截</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<main class="card">
+  <div class="icon" aria-hidden="true">⚠️</div>
+  <h1>已为你拦截一次高风险导航</h1>
+  <p class="target" id="target"></p>
+  <div class="reasons" id="reasons"></div>
+  <p class="note">该域名疑似仿冒 Steam 官方域名。如果你确认这是误报，仍可选择继续访问。</p>
+  <div class="btns">
+    <button id="leave" class="danger">离开此页</button>
+    <button id="official" class="safe">前往 Steam 官网</button>
+    <button id="proceed" class="ghost">仍要访问</button>
+  </div>
+</main>
+<script src="../common/detect.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

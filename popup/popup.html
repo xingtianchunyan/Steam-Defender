@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Defender</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; width: 340px; background: #171d21; color: #dce8ee; font: 14px/1.6 system-ui, "Microsoft YaHei", sans-serif; }
+.wrap { padding: 16px; }
+h1 { font-size: 16px; margin: 0 0 12px; color: #fff; display: flex; align-items: center; gap: 8px; }
+h1 img { width: 22px; height: 22px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.stat { background: #0e171d; border: 1px solid #2f4750; border-radius: 8px; padding: 10px; }
+.stat b { display: block; font-size: 20px; color: #66c0f4; }
+.stat span { color: #7c939d; font-size: 12px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+label { color: #9fb4bd; }
+input[type=checkbox] { width: 18px; height: 18px; }
+.links { display: grid; gap: 8px; }
+a.btn, button.btn { text-align: center; padding: 9px 12px; border-radius: 8px; background: #1a6dd6; color: #fff; text-decoration: none; font-size: 13px; border: none; cursor: pointer; }
+a.ghost, button.ghost { background: transparent; border: 1px solid #3a4f58; color: #9fb4bd; }
+.list { margin-top: 12px; }
+.list h2 { font-size: 13px; color: #7c939d; margin: 0 0 6px; }
+.sus { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #0e171d; border: 1px solid #2f4750; border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; font-size: 12px; }
+.sus button { background: none; border: none; color: #ff6b64; cursor: pointer; font-size: 12px; }
+.empty { color: #7c939d; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><img src="../icons/icon48.png" alt=""> Steam Defender</h1>
+  <div class="stats">
+    <div class="stat"><b id="s-blocked">0</b><span>已拦截导航</span></div>
+    <div class="stat"><b id="s-warned">0</b><span>风险提醒</span></div>
+    <div class="stat"><b id="s-prechecks">0</b><span>链接预检</span></div>
+    <div class="stat"><b id="s-suspected">0</b><span>疑似仿冒名单</span></div>
+  </div>
+  <div class="toggle">
+    <label for="pause">暂停保护</label>
+    <input type="checkbox" id="pause">
+  </div>
+  <div class="links">
+    <a class="btn" href="../pages/precheck.html" target="_blank">打开链接预检工具</a>
+    <a class="btn ghost" href="https://store.steampowered.com/about/" target="_blank" rel="noopener noreferrer">Steam 官方下载</a>
+    <a class="btn ghost" href="https://help.steampowered.com/zh-cn/faqs/view/2E6E-A02C-5581-8904" target="_blank" rel="noopener noreferrer">账号自救清单（改密码/撤销 API Key）</a>
+    <a class="btn ghost" href="https://help.steampowered.com/zh-cn/faqs/view/365F-4BEE-2AE2-7BDD" target="_blank" rel="noopener noreferrer">交易保护说明</a>
+  </div>
+  <div class="list">
+    <h2>本地疑似仿冒名单（不拦截，仅提醒）</h2>
+    <div id="sus-list"></div>
+  </div>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>
