@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Steam Defender</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="console">
+    <header class="brand-row">
+      <div class="mark" aria-hidden="true"><span></span></div>
+      <div>
+        <p class="eyebrow">LOCAL PROTECTION</p>
+        <h1>STEAM <b>DEFENDER</b></h1>
+      </div>
+      <label class="switch" title="启用或暂停保护">
+        <input id="enabled" type="checkbox" checked>
+        <span></span>
+      </label>
+    </header>
+
+    <section id="verdict" class="verdict neutral" aria-live="polite">
+      <div class="radar"><i></i><span id="riskGlyph">·</span></div>
+      <div class="verdict-copy">
+        <p id="statusLabel">正在检查当前页面</p>
+        <strong id="hostLabel">—</strong>
+        <small id="reasonLabel">判定在设备本地完成</small>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button id="precheck" class="primary" type="button">
+        <span>检查其他链接</span><kbd>↗</kbd>
+      </button>
+      <button id="recovery" type="button">
+        <span>账号异常自救</span><kbd>↗</kbd>
+      </button>
+    </div>
+
+    <section class="stats">
+      <div><strong id="blockedCount">0</strong><span>累计拦截</span></div>
+      <div><strong id="formWarningCount">0</strong><span>凭据警告</span></div>
+      <div><strong id="rulesVersion">v1</strong><span>规则版本</span></div>
+    </section>
+
+    <footer>
+      <span class="pulse"></span>
+      <span id="privacyText">本地保护运行中 · 不上传浏览记录</span>
+    </footer>
+  </main>
+  <script src="shared/rules.js"></script>
+  <script src="shared/detector.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
