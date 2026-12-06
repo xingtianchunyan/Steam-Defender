@@ -1,0 +1,5 @@
+#steam-defender-root {
+  all: initial;
+  position: relative;
+  z-index: 2147483647;
+}
