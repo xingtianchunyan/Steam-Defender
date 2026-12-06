@@ -1,0 +1,343 @@
+/*
+ * Steam Defender - Content Script（document_start 注入）
+ * 覆盖：登录表单守门（0.1.0）、OpenID 授权主体提示（0.1.1）、
+ * 第三方 Steam 软件下载提醒 + 官网入口（0.1.2/0.1.3）、
+ * 多信号内容判定 + 疑似名单（0.1.5）、假下载按钮跳转拦截（0.1.5）。
+ */
+'use strict';
+(function () {
+  const SD = self.SD;
+  const SDS = self.SDSignals;
+  if (!SD) return;
+
+  const pausedKey = 'sdPaused';
+  let paused = false;
+  chrome.storage.local.get(pausedKey).then((d) => { paused = !!d[pausedKey]; });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[pausedKey]) paused = !!changes[pausedKey].newValue;
+  });
+
+  function sendMsg(msg) {
+    return new Promise((resolve) => {
+      try { chrome.runtime.sendMessage(msg, (r) => resolve(r)); } catch (e) { resolve(null); }
+    });
+  }
+
+  /* ================= 通用 UI：页面顶部横幅 ================= */
+  function banner(kind, html, actions) {
+    if (document.getElementById('sd-banner-' + kind)) return;
+    const bar = document.createElement('div');
+    bar.id = 'sd-banner-' + kind;
+    bar.className = 'sd-banner sd-' + kind;
+    const span = document.createElement('span');
+    span.className = 'sd-banner-text';
+    span.innerHTML = html; // 只使用本扩展构造的字符串，不注入页面数据
+    bar.appendChild(span);
+    (actions || []).forEach((a) => {
+      const b = document.createElement('button');
+      b.className = 'sd-banner-btn';
+      b.textContent = a.text;
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); a.onClick(b); });
+      bar.appendChild(b);
+    });
+    const close = document.createElement('button');
+    close.className = 'sd-banner-close';
+    close.textContent = '×';
+    close.title = '本次会话关闭提醒';
+    close.addEventListener('click', () => bar.remove());
+    bar.appendChild(close);
+    document.documentElement.appendChild(bar);
+    return bar;
+  }
+
+  function injectCss() {
+    // content.css 由 manifest 注入，无需动态插入
+  }
+
+  /* ================= 0.1.0 F2: 可疑登录表单守门 ================= */
+  const PASS_FIELDS = /password|passwd|pwd|密码/i;
+  const STEAM_BRAND = /steam|蒸汽|蒸气/i;
+
+  function watchForms() {
+    document.addEventListener('submit', (e) => {
+      if (paused) return;
+      const form = e.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const hasPass = Array.from(form.elements).some(
+        (el) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && PASS_FIELDS.test(el.name || el.id || el.type || '')
+      );
+      const v = SD.domainVerdict(location.href);
+      const looksSteam = STEAM_BRAND.test(document.title + ' ' + (document.body ? document.body.innerText.slice(0, 5000) : ''));
+      if (hasPass && looksSteam && v.level !== 'official') {
+        e.preventDefault(); e.stopPropagation();
+        confirmDialog(
+          '检测到疑似 Steam 登录表单',
+          '<p>当前网站 <b>' + SD.registeredDomain(v.host) + '</b> 不是 Valve 官方域名，却在收集看起来像 Steam 凭据的密码输入。</p>' +
+          '<p>Steam 官方登录只应发生在 steampowered.com / steamcommunity.com。</p>',
+          [
+            { text: '仍要提交', style: 'danger', onClick: () => { form.submit(); } },
+            { text: '取消', style: 'safe', onClick: () => {} }
+          ]
+        );
+      }
+    }, true);
+  }
+
+  /* ================= 0.1.1: Steam OpenID 授权主体提示 ================= */
+  function openIdBanner() {
+    const info = SD.extractOpenIDReturnTo(location.href);
+    if (!info) return;
+    const pageHost = SD.registeredDomain(location.hostname);
+    const isOfficialPage = SD.isOfficialHost(location.hostname);
+    if (!isOfficialPage) return;
+
+    const authHost = info.returnToHost || info.realmHost;
+    if (!authHost) return;
+    if (SD.isOfficialHost(authHost)) return; // Valve 自家回跳
+
+    const third = SD.KNOWN_THIRD_PARTY[SD.registeredDomain(authHost)];
+    const rel = third && third.related;
+    let text;
+    if (rel && SD.registeredDomain(location.referrer ? SD.hostOf(location.referrer) : '') === rel) {
+      text = '这是 Steam 官方登录页。登录发起域名与授权对象 <b>' + SD.registeredDomain(authHost) +
+        '</b> 存在公开关联（' + (third.note || '') + '）。页面本身是官方的，但扩展不替第三方平台背书。';
+    } else {
+      text = '这是 Steam 官方登录页，但授权对象是第三方网站 <b>' + SD.registeredDomain(authHost) +
+        '</b>。请确认你是否认识并信任该网站，再输入 Steam 凭据。';
+    }
+    banner('openid', text);
+    sendMsg({ type: 'SD_BUMP', field: 'warned' });
+  }
+
+  /* ================= 0.1.2/0.1.3: 第三方 Steam 软件下载提醒 ================= */
+  function softwareReminder() {
+    if (paused) return;
+    if (SD.isSearchHost(location.hostname)) return; // 搜索结果摘要不算软件分发页
+    const v = SD.domainVerdict(location.href);
+    if (v.level === 'official') return;
+
+    // 与多信号共用扫描，但"软件语境 + 下载入口"即可触发提示（非判恶意）
+    const data = collectPageData();
+    const hasImp = data.impersonation.length > 0 || data.claim.length > 0;
+    const hasCta = data.cta.length > 0 || data.executableLinks.length > 0;
+    if (!data.context || !hasImp || !hasCta) return;
+
+    banner('software',
+      '此页面在分发与 Steam 相关的第三方软件（<b>' + SD.registeredDomain(v.host) + '</b>），不是 Valve 官方程序。' +
+      '官方 Steam 客户端下载地址：<a href="' + SD.OFFICIAL_ABOUT + '" target="_blank" rel="noopener noreferrer">' + SD.OFFICIAL_ABOUT + '</a>',
+      [{ text: '打开官网', onClick: () => window.open(SD.OFFICIAL_ABOUT, '_blank', 'noopener') }]
+    );
+    watchSoftwareDownloads();
+  }
+
+  function watchSoftwareDownloads() {
+    document.addEventListener('click', (e) => {
+      if (paused) return;
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.href;
+      if (!SD.isExecutableDownload(href)) return;
+      if (SD.isOfficialHost(SD.hostOf(href))) return; // 官方目标不触发
+      e.preventDefault(); e.stopPropagation();
+      confirmDialog(
+        '即将下载非 Steam 官方程序',
+        '<p>目标：<b>' + href.slice(0, 120) + '</b></p><p>该文件来自第三方网站，不是 Valve 官方 Steam 客户端。确定要下载吗？</p>' +
+        '<p>官方下载：<a href="' + SD.OFFICIAL_ABOUT + '" target="_blank" rel="noopener noreferrer">store.steampowered.com/about</a></p>',
+        [
+          { text: '仍然下载', style: 'danger', onClick: () => {
+              sendMsg({ type: 'SD_THIRD_PARTY_SOFTWARE', host: location.hostname, name: href.split('/').pop() });
+              window.location.href = href;
+            } },
+          { text: '取消', style: 'safe', onClick: () => {} }
+        ]
+      );
+    }, true);
+  }
+
+  /* ================= 0.1.5: 多信号内容仿冒判定 + 本地疑似名单 ================= */
+  function collectPageData() {
+    const text = document.body ? document.body.innerText : '';
+    const title = document.title || '';
+    // 冒称类强信号只认"自述"位置：页面标题 + h1/h2 大标题
+    // （不含 h3 —— 搜索引擎结果标题大量使用 h3，仅出现在正文/摘要不算）
+    const headlineText = title + '\n' + Array.from(document.querySelectorAll('h1, h2'))
+      .slice(0, 20).map((h) => h.textContent).join('\n');
+    const images = Array.from(document.images || []).slice(0, 80).map((img) =>
+      img.currentSrc || img.src || img.getAttribute('data-src') || '');
+    const favicon = Array.from(document.querySelectorAll('link[rel*="icon"]')).map((l) => l.href || '').pop() || '';
+    const DSDL = SDS.scan({
+      pageUrl: location.href, title: title, bodyText: text, headlineText: headlineText,
+      imageSrcs: images, faviconUrl: favicon,
+      domainIsOfficial: SD.isOfficialHost(location.hostname)
+    });
+    return {
+      context: DSDL.contextTerms.length > 0,
+      impersonation: DSDL.impersonationTerms,
+      claim: DSDL.headlineClaim,
+      cta: DSDL.downloadCta,
+      logo: DSDL.logo,
+      reasons: DSDL.reasons
+    };
+  }
+
+  function contentImpersonationCheck() {
+    if (paused) return;
+    // 搜索引擎/门户结果页永不参与内容冒称判定（摘要里会出现任意关键词）
+    if (SD.isSearchHost(location.hostname)) return;
+    const v = SD.domainVerdict(location.href);
+    if (v.level === 'official') return;
+
+    const data = collectPageData();
+    const strong = data.impersonation.length > 0 || data.claim.length > 0;
+    const support = data.cta.length > 0 || data.logo;
+    if (!(data.context && strong && support)) return; // 多信号组合，视频站纯文字不触发
+
+    const domain = SD.registeredDomain(location.hostname);
+    banner('impersonation',
+      '<b>页面内有仿冒内容。</b>当前网址与 Steam 正版网址不同，但页面出现 Steam 相关软件冒称及品牌/下载特征（' +
+      data.reasons.join('；') + '）。已将 <b>' + domain + '</b> 记入本地疑似仿冒名单：仍可访问，但后续将以不安全方式持续提醒。');
+    sendMsg({ type: 'SD_FLAG_SUSPECTED', host: location.hostname, reasons: data.reasons, url: location.href });
+    sendMsg({ type: 'SD_BUMP', field: 'warned' });
+  }
+
+  // 疑似名单命中提醒（由 background 在导航时通知，此处兜底直接查询）
+  function suspectedListReminder() {
+    if (paused) return;
+    const domain = SD.registeredDomain(location.hostname);
+    chrome.storage.local.get('sdSuspected').then((d) => {
+      const rec = d.sdSuspected && d.sdSuspected[domain];
+      if (rec) {
+        banner('suspected',
+          '<b>不安全网站提醒。</b>' + domain + ' 此前被本机标记为疑似仿冒 Steam 的网站' +
+          (rec.reasons && rec.reasons.length ? '（' + rec.reasons.join('；') + '）' : '') +
+          '。请谨慎输入任何账号信息。');
+      }
+    });
+  }
+
+  /* ================= 0.1.5: 假下载按钮跳转拦截 ================= */
+  function fakeDownloadGuard() {
+    if (paused) return;
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      const text = (a.textContent || a.innerText || a.title || '').trim();
+      const cls = SD.classifyDownloadClick(location.href, a.href, text);
+      if (!cls.looksLikeFakeDownload) return;
+      if (sessionStorage.getItem('sdAllow-' + a.href) === '1') { sessionStorage.removeItem('sdAllow-' + a.href); return; }
+      e.preventDefault(); e.stopPropagation();
+      confirmDialog(
+        '这不是下载，而是跳转',
+        '<p>你点击了名为"下载"的按钮，但它不会下载文件，而是会跳转到另一个网站：<b>' + cls.targetHost + '</b>。</p>' +
+        '<p>这是仿冒/诱导网站的常见手法。确认了解后仍要访问吗？</p>',
+        [
+          { text: '仍要访问', style: 'danger', onClick: () => {
+              sessionStorage.setItem('sdAllow-' + a.href, '1');
+              window.location.href = a.href;
+            } },
+          { text: '取消，留在本页', style: 'safe', onClick: () => {} }
+        ]
+      );
+      sendMsg({ type: 'SD_BUMP', field: 'warned' });
+    }, true);
+  }
+
+  /* ================= 通用确认对话框 ================= */
+  let overlay = null;
+  function confirmDialog(title, html, buttons) {
+    if (overlay) overlay.remove();
+    overlay = document.createElement('div');
+    overlay.className = 'sd-overlay';
+    const box = document.createElement('div');
+    box.className = 'sd-dialog';
+    const h = document.createElement('h2');
+    h.textContent = title;
+    const body = document.createElement('div');
+    body.className = 'sd-dialog-body';
+    body.innerHTML = html; // 全部为扩展构造文案
+    const btns = document.createElement('div');
+    btns.className = 'sd-dialog-btns';
+    buttons.forEach((b) => {
+      const el = document.createElement('button');
+      el.className = 'sd-btn sd-' + (b.style || 'safe');
+      el.textContent = b.text;
+      el.addEventListener('click', () => { overlay.remove(); overlay = null; b.onClick(el); });
+      btns.appendChild(el);
+    });
+    box.appendChild(h); box.appendChild(body); box.appendChild(btns);
+    overlay.appendChild(box);
+    (document.body || document.documentElement).appendChild(overlay);
+  }
+
+  /* ================= 疑似名单命中消息（来自 background 导航钩子） ================= */
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.type === 'SD_SUSPECTED_LIST_HIT') suspectedListReminder();
+  });
+
+  /* ================= 启动 ================= */
+  function start() {
+    try { openIdBanner(); } catch (e) {}
+    try { suspectedListReminder(); } catch (e) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      start();
+      try { watchForms(); } catch (e) {}
+      try { fakeDownloadGuard(); } catch (e) {}
+      scheduleContentScans();
+    });
+  } else {
+    start();
+    try { watchForms(); fakeDownloadGuard(); } catch (e) {}
+    scheduleContentScans();
+  }
+
+  /* ================= SPA 内容重扫（核心） =================
+   * 现代仿冒站多为前端渲染：DOMContentLoaded 时正文/图片/下载区尚未出现，
+   * 只扫一次必然漏检。策略：
+   *   1. 固定延迟重试序列（0.5s ~ 24s），覆盖渐进渲染；
+   *   2. MutationObserver 防抖 800ms，DOM 变化即重扫；
+   *   3. 命中后或 60s 后停止，控制开销。
+   * banner() 按类型去重，疑似名单写入是幂等的，重复扫描无副作用。 */
+  let flagged = false;
+  let contentScanTimer = null;
+  let contentObserver = null;
+
+  function runContentScans() {
+    if (paused || flagged) return;
+    try { softwareReminder(); } catch (e) {}
+    try { contentImpersonationCheck(); } catch (e) {}
+    if (document.getElementById('sd-banner-impersonation')) flagged = true;
+  }
+
+  function scheduleContentScans() {
+    [500, 1500, 3000, 6000, 10000, 16000, 24000].forEach((d) => setTimeout(runContentScans, d));
+
+    const startObs = () => {
+      if (!document.body) { setTimeout(startObs, 200); return; }
+      contentObserver = new MutationObserver(() => {
+        if (contentScanTimer) return;
+        contentScanTimer = setTimeout(() => {
+          contentScanTimer = null;
+          runContentScans();
+          if (flagged && contentObserver) { contentObserver.disconnect(); }
+        }, 800);
+      });
+      contentObserver.observe(document.body, { childList: true, subtree: true });
+      // 60 秒后停止观察，避免长期开销
+      setTimeout(() => { if (contentObserver) contentObserver.disconnect(); }, 60000);
+    };
+    startObs();
+  }
+
+  // SPA 路由变化：URL 变化时重新做内容级检测与 OpenID 提示
+  let lastUrl = location.href;
+  setInterval(() => {
+    if (location.href !== lastUrl) {
+      lastUrl = location.href;
+      flagged = false; // 新页面重新检测
+      try { openIdBanner(); } catch (e) {}
+      runContentScans();
+    }
+  }, 1500);
+})();
