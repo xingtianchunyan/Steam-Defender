@@ -1,0 +1,37 @@
+/* Steam Defender - 拦截页/预检页共享样式 */
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: #0e171d; color: #dce8ee;
+  font: 16px/1.7 system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+  padding: 24px;
+}
+.card {
+  width: min(680px, 100%); background: #171d21; border: 1px solid #2f4750;
+  border-radius: 14px; padding: 32px;
+}
+h1 { font-size: 22px; margin: 0 0 14px; color: #fff; }
+.icon { font-size: 40px; }
+.target, .detail { color: #9fb4bd; word-break: break-all; font-size: 14px; }
+.reasons { margin: 14px 0; }
+.reasons li { margin: 4px 0; }
+.note { color: #7c939d; font-size: 13px; margin-top: 18px; }
+.btns { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+button { padding: 10px 22px; border-radius: 8px; border: none; cursor: pointer; font-size: 15px; }
+.danger { background: #b3261e; color: #fff; }
+.safe { background: #1a6dd6; color: #fff; }
+.ghost { background: transparent; color: #9fb4bd; border: 1px solid #3a4f58; }
+button:hover { filter: brightness(1.15); }
+
+form { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+input#url { flex: 1 1 300px; padding: 10px 12px; border-radius: 8px; border: 1px solid #3a4f58; background: #0e171d; color: #dce8ee; font-size: 14px; }
+.result .verdict { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+.verdict.pending { color: #7c939d; }
+.verdict.ok { color: #4fbf67; }
+.verdict.warn { color: #ffb84d; }
+.verdict.bad { color: #ff6b64; }
+@media (max-width: 640px) {
+  .card { padding: 20px; }
+  .result .verdict { font-size: 20px; }
+  .btns button { flex: 1 1 100%; }
+}
