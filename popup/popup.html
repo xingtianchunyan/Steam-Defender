@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Defender</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; width: 380px; min-height: 460px; max-height: 600px; overflow: hidden; background: #171d21; color: #dce8ee; font: 14px/1.6 system-ui, "Microsoft YaHei", sans-serif; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px; }
+header h1 { font-size: 16px; margin: 0; color: #fff; flex: 1; }
+header img { width: 22px; height: 22px; }
+nav.tabs { display: flex; border-bottom: 1px solid #2f4750; padding: 0 8px; }
+nav.tabs button { flex: 1; padding: 9px 4px; background: none; border: none; color: #9fb4bd; cursor: pointer; font-size: 13px; border-bottom: 2px solid transparent; }
+nav.tabs button.active { color: #fff; border-bottom-color: #66c0f4; }
+nav.tabs .badge { display: inline-block; min-width: 16px; padding: 0 5px; margin-left: 3px; border-radius: 8px; background: #2f4750; font-size: 11px; }
+main { flex: 1; overflow-y: auto; padding: 14px 16px 16px; }
+/* 美化滚动条 */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2f4750; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3d6e70; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat { background: #0e171d; border: 1px solid #2f4750; border-radius: 8px; padding: 9px 10px; }
+.stat b { display: block; font-size: 20px; color: #66c0f4; }
+.stat span { color: #7c939d; font-size: 12px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; background: #0e171d; border: 1px solid #2f4750; border-radius: 8px; padding: 9px 12px; }
+label { color: #9fb4bd; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: #1a6dd6; }
+.links { display: grid; gap: 8px; }
+a.btn { text-align: center; padding: 8px 12px; border-radius: 8px; background: #1a6dd6; color: #fff; text-decoration: none; font-size: 13px; }
+a.ghost { background: transparent; border: 1px solid #3a4f58; color: #9fb4bd; }
+.hint { color: #7c939d; font-size: 12px; margin: 0 0 10px; }
+
+/* 白名单模块化展示 */
+.tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.tile { background: #0e171d; border: 1px solid #2f4750; border-radius: 10px; padding: 14px 8px; cursor: pointer; text-align: center; transition: border-color .15s, transform .15s; user-select: none; }
+.tile:hover { border-color: #66c0f4; transform: translateY(-1px); }
+.tile.active { border-color: #66c0f4; background: #12222c; }
+.tile .t-icon { font-size: 20px; }
+.tile .t-name { font-size: 12.5px; color: #dce8ee; margin-top: 6px; line-height: 1.35; }
+.tile .t-count { font-size: 11px; color: #7c939d; margin-top: 3px; }
+.wl-panel { background: #0e171d; border: 1px solid #2f4750; border-radius: 10px; padding: 10px; }
+.wl-panel h3 { margin: 0 0 8px; font-size: 12.5px; color: #9fb4bd; font-weight: 600; }
+.wl-item { border: 1px solid #2f4750; border-radius: 6px; padding: 6px 10px; margin-bottom: 5px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; }
+.wl-item .tag { color: #7c939d; font-size: 11px; white-space: nowrap; }
+.wl-item.wl-official { border-color: #1d5c33; }
+.wl-item.wl-third { border-color: #8a6d1a; }
+.wl-note { color: #7c939d; font-size: 11.5px; margin: 4px 0 8px; }
+
+.entry { background: #0e171d; border: 1px solid #2f4750; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+.entry-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.entry-head b { font-size: 13px; word-break: break-all; }
+.entry .meta { color: #7c939d; font-size: 11.5px; margin-top: 5px; line-height: 1.6; }
+.entry .meta .reasons { color: #ffb84d; }
+button.remove { background: none; border: 1px solid #5b3535; color: #ff6b64; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.empty { color: #7c939d; text-align: center; padding: 24px 0; font-size: 13px; }
+.subtabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.subtab { padding: 6px 12px; border-radius: 8px; border: 1px solid #3a4f58; background: transparent; color: #9fb4bd; cursor: pointer; font-size: 12.5px; }
+.subtab.active { background: #12222c; border-color: #66c0f4; color: #fff; }
+.wl-item .ops { display: flex; gap: 6px; flex: 0 0 auto; }
+.wl-item .ops button { background: none; border: 1px solid #3a4f58; color: #9fb4bd; border-radius: 5px; padding: 2px 8px; cursor: pointer; font-size: 11px; white-space: nowrap; }
+.wl-item .ops button:hover { color: #fff; border-color: #66c0f4; }
+.case { background: #0e171d; border: 1px solid #2f4750; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+.case-title { font-size: 13px; color: #dce8ee; line-height: 1.5; }
+.case-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.case-tags { display: flex; gap: 6px; }
+.case-tag { font-size: 10.5px; color: #7c939d; background: #171d21; border: 1px solid #2f4750; border-radius: 4px; padding: 1px 6px; }
+.case-tag.zh { color: #4fbf67; border-color: #1d5c33; }
+.case-open { background: #1a6dd6; color: #fff; border: none; border-radius: 5px; padding: 4px 12px; cursor: pointer; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<header><img src="../icons/icon48.png" alt=""><h1>Steam Defender</h1></header>
+<nav class="tabs">
+  <button class="active" data-tab="home">主页</button>
+  <button data-tab="whitelist">白名单</button>
+  <button data-tab="blocked">黑名单<span class="badge" id="n-blk">0</span></button>
+  <button data-tab="suspected">疑似名单<span class="badge" id="n-sus">0</span></button>
+</nav>
+<main>
+  <section id="tab-home">
+    <div class="stats">
+      <div class="stat"><b id="s-blocked">0</b><span>已拦截导航</span></div>
+      <div class="stat"><b id="s-warned">0</b><span>风险提醒</span></div>
+      <div class="stat"><b id="s-prechecks">0</b><span>链接预检</span></div>
+      <div class="stat"><b id="s-suspected">0</b><span>疑似仿冒记录</span></div>
+    </div>
+    <div class="toggle"><label for="pause">暂停保护（临时关闭所有检测）</label><input type="checkbox" id="pause"></div>
+    <div class="links">
+      <a class="btn" href="../pages/precheck.html" target="_blank">打开链接预检工具</a>
+      <a class="btn ghost" href="https://store.steampowered.com/about/" target="_blank" rel="noopener noreferrer">Steam 官方下载</a>
+      <a class="btn ghost" href="https://help.steampowered.com/zh-cn/faqs/view/2E6E-A02C-5581-8904" target="_blank" rel="noopener noreferrer">账号自救清单（改密码/撤销 API Key）</a>
+      <a class="btn ghost" href="https://help.steampowered.com/zh-cn/faqs/view/365F-4BEE-2AE2-7BDD" target="_blank" rel="noopener noreferrer">交易保护说明</a>
+    </div>
+  </section>
+
+  <section id="tab-whitelist" hidden>
+    <div class="subtabs">
+      <button class="subtab active" data-sub="domains">域名白名单</button>
+      <button class="subtab" data-sub="scam">诈骗案例汇总</button>
+      <button class="subtab" data-sub="anti">防骗案例汇总</button>
+    </div>
+    <div id="wl-domains">
+      <p class="hint">点击模块展开详情。白名单为内置静态数据，随扩展更新。仅 Valve 官方域名允许输入 Steam 凭据。</p>
+      <div class="tiles">
+        <div class="tile" data-wl="official"><div class="t-icon">🛡️</div><div class="t-name">Valve 官方</div><div class="t-count" id="c-official"></div></div>
+        <div class="tile" data-wl="third"><div class="t-icon">🎮</div><div class="t-name">已识别第三方平台</div><div class="t-count" id="c-third"></div></div>
+        <div class="tile" data-wl="search"><div class="t-icon">🔍</div><div class="t-name">搜索引擎豁免</div><div class="t-count" id="c-search"></div></div>
+      </div>
+      <div class="wl-panel" id="wl-panel" hidden></div>
+    </div>
+    <div id="wl-cases" hidden>
+      <p class="hint" id="cases-hint"></p>
+      <div id="case-list"></div>
+    </div>
+  </section>
+
+  <section id="tab-blocked" hidden>
+    <p class="hint">域名级仿冒判定被拦截时自动记录。拦截页选"仍要访问"后持续放行（重进页面仍会警示）。与疑似名单互斥。</p>
+    <div id="blocked-list"></div>
+  </section>
+  <section id="tab-suspected" hidden>
+    <p class="hint">多信号判定命中后自动记入（仅本机）。名单内网站仍可访问，但持续以不安全方式提醒。与黑名单互斥。</p>
+    <div id="sus-list"></div>
+  </section>
+</main>
+<script src="../common/detect.js"></script>
+<script src="../common/cases.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
