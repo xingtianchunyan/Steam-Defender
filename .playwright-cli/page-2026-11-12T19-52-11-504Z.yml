@@ -1,0 +1,4 @@
+- generic [active] [ref=e1]:
+  - link:
+    - /url: https://steamcommunity.com/profiles/
+  - button "确认交易" [ref=e2] [cursor=pointer]

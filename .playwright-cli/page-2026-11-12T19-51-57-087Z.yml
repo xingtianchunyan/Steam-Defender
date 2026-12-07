@@ -1,0 +1,4 @@
+- generic [active] [ref=e1]:
+  - link "Bob" [ref=e2] [cursor=pointer]:
+    - /url: https://steamcommunity.com/profiles/76561198000000050
+  - button "确认交易" [ref=e3] [cursor=pointer]

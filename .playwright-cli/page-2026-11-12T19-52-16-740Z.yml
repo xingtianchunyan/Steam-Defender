@@ -1,0 +1,5 @@
+- generic [active] [ref=e1]:
+  - link "Alice" [ref=e2] [cursor=pointer]:
+    - /url: https://steamcommunity.com/profiles/76561198000000001
+  - generic [ref=e3]: 此交易已被对方取消，Trade Canceled
+  - button "确认交易" [ref=e4] [cursor=pointer]

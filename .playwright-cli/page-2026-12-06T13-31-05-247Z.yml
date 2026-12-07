@@ -1,0 +1,42 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - heading "Steam Defender" [level=1] [ref=e3]
+  - navigation [ref=e4]:
+    - button "主页" [ref=e5] [cursor=pointer]
+    - button "白名单" [ref=e6] [cursor=pointer]
+    - button "黑名单 0" [ref=e7] [cursor=pointer]:
+      - text: 黑名单
+      - generic [ref=e8]: "0"
+    - button "疑似名单 0" [ref=e9] [cursor=pointer]:
+      - text: 疑似名单
+      - generic [ref=e10]: "0"
+    - button "规则源" [ref=e11] [cursor=pointer]
+  - main [ref=e12]:
+    - generic [ref=e13]:
+      - generic [ref=e14]:
+        - generic [ref=e15]:
+          - generic [ref=e16]: "0"
+          - text: 已拦截导航
+        - generic [ref=e17]:
+          - generic [ref=e18]: "0"
+          - text: 风险提醒
+        - generic [ref=e19]:
+          - generic [ref=e20]: "0"
+          - text: 链接预检
+        - generic [ref=e21]:
+          - generic [ref=e22]: "0"
+          - text: 疑似仿冒记录
+      - generic [ref=e23]:
+        - generic [ref=e24]: 暂停保护（临时关闭所有检测）
+        - checkbox "暂停保护（临时关闭所有检测）" [ref=e25]
+      - generic [ref=e26]:
+        - link "打开链接预检工具" [ref=e27] [cursor=pointer]:
+          - /url: ../pages/precheck.html
+        - link "在浏览器中核验交易报价（交易卡保护生效）" [ref=e28] [cursor=pointer]:
+          - /url: https://steamcommunity.com/my/tradeoffers
+        - link "Steam 官方下载" [ref=e29] [cursor=pointer]:
+          - /url: https://store.steampowered.com/about/
+        - link "账号自救清单（改密码/撤销 API Key）" [ref=e30] [cursor=pointer]:
+          - /url: https://help.steampowered.com/zh-cn/faqs/view/2E6E-A02C-5581-8904
+        - link "交易保护说明" [ref=e31] [cursor=pointer]:
+          - /url: https://help.steampowered.com/zh-cn/faqs/view/365F-4BEE-2AE2-7BDD
