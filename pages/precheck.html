@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Defender - 链接预检</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<main class="card">
+  <h1>链接预检</h1>
+  <form id="form">
+    <input id="url" type="url" placeholder="粘贴要检查的链接，按回车检查" required>
+    <button type="submit">检查</button>
+  </form>
+  <div id="result" class="result">
+    <div id="verdict" class="verdict pending">等待输入</div>
+    <div id="detail" class="detail"></div>
+    <div id="actions"></div>
+  </div>
+  <p class="note">预检只做域名与链接形态判定，不访问目标网站。"未发现明显仿冒特征，但这不代表网站可信。"</p>
+</main>
+<script src="../common/detect.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
