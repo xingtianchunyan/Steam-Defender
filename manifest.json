@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "Steam Defender",
+  "version": "0.3.1",
+  "description": "帮助 Steam 用户识别网页钓鱼，在交易前发现身份异常的浏览器安全助手。",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "contextMenus",
+    "webNavigation",
+    "downloads",
+    "notifications",
+    "declarativeNetRequest"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "rules_blocklist",
+        "enabled": true,
+        "path": "rules/blocklist.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "run_at": "document_start",
+      "all_frames": false,
+      "js": ["common/detect.js", "common/content-signals.js", "content.js"],
+      "css": ["content.css"]
+    },
+    {
+      "matches": ["https://steamcommunity.com/*"],
+      "run_at": "document_idle",
+      "js": ["common/trade.js", "content/trade-guard.js"]
+    },
+    {
+      "matches": ["https://steamcommunity.com/*"],
+      "run_at": "document_idle",
+      "world": "MAIN",
+      "js": ["content/trade-main.js"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["content.css"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ]
+}
